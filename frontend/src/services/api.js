@@ -1,8 +1,12 @@
 
 import axios from 'axios';
 
+const API_BASE_URL =
+    import.meta.env.VITE_API_BASE_URL ||
+    'http://127.0.0.1:8000/api/';
+
 const API = axios.create({
-    baseURL: 'http://127.0.0.1:8000/api/',
+    baseURL: API_BASE_URL,
     headers: {
         'Content-Type': 'application/json'
     }
@@ -10,7 +14,6 @@ const API = axios.create({
 
 // Attach access token to every request
 API.interceptors.request.use((config) => {
-
     const token = sessionStorage.getItem('access_token');
 
     if (token) {
@@ -20,13 +23,11 @@ API.interceptors.request.use((config) => {
     return config;
 });
 
-// Automatically refresh expired access tokens
+// Refresh expired access tokens
 API.interceptors.response.use(
-
     (response) => response,
 
     async (error) => {
-
         const originalRequest = error.config;
 
         if (
@@ -34,10 +35,10 @@ API.interceptors.response.use(
             originalRequest &&
             !originalRequest._retry
         ) {
-
             originalRequest._retry = true;
 
-            const refreshToken = sessionStorage.getItem('refresh_token');
+            const refreshToken =
+                sessionStorage.getItem('refresh_token');
 
             if (!refreshToken) {
                 sessionStorage.clear();
@@ -46,9 +47,8 @@ API.interceptors.response.use(
             }
 
             try {
-
                 const response = await axios.post(
-                    'http://127.0.0.1:8000/api/auth/token/refresh/',
+                    `${API_BASE_URL}auth/token/refresh/`,
                     {
                         refresh: refreshToken
                     }
@@ -61,7 +61,6 @@ API.interceptors.response.use(
                     newAccessToken
                 );
 
-                // Update refresh token if rotation is enabled
                 if (response.data.refresh) {
                     sessionStorage.setItem(
                         'refresh_token',
@@ -75,7 +74,6 @@ API.interceptors.response.use(
                 return API(originalRequest);
 
             } catch (refreshError) {
-
                 sessionStorage.clear();
                 window.location.href = '/login';
 
